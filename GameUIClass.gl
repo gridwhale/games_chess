@@ -1,0 +1,195 @@
+--------------------------------------------------------------------------------
+|	GAME UI CLASS
+--------------------------------------------------------------------------------
+
+function GameUIClass.constructor (sessionID) do
+
+	|	Open the given session. If this is a new session, and if we're the
+	|	owner, then we should initialize it.
+
+	this.sessionDS = Data.open("#/Game_" + sessionID)
+	if sessionID == System.username.id do
+		SessionInit(this.sessionDS)
+	end
+
+	|	Connect to the presence dataset. This will result in a list of users
+	|	who are in this particular session.
+
+	this.presenceDS = Data.open("Presence" + sessionID, "presence")
+
+	|	Create the board object. The board object manages the UI of the board.
+	|	E.g., it manages drawing, hit-testing, etc.
+
+	this.boardObj = BoardClass(this.sessionDS.getValue().game)
+
+	|	Create each of the controls that we will need.
+
+	this.messageCtrl = UI.create("text")
+	this.messageCtrl.border = [ top="boxed", left="raised", right="raised", bottom="raised" ]
+	this.messageCtrl.format = "markdown"
+
+	this.userListCtrl = UI.create("listbox")
+	this.userListCtrl.border = [ top="raised", left="boxed", right="raised", bottom="raised" ]
+	this.userListCtrl.data = this.presenceDS
+
+	this.chatLogCtrl = UI.create("text")
+	this.chatLogCtrl.border = [ top="boxed", left="boxed", right="raised", bottom="raised" ]
+
+	this.chatInputCtrl = UI.create("edit")
+	this.chatInputCtrl.border = [ top="boxed", left="boxed", right="raised", bottom="raised" ]
+
+	this.layoutCtrl = UI.create("layoutGrid")
+	this.layoutCtrl.cols = 4
+	this.layoutCtrl.rows = 6
+	this.layoutCtrl.content = [
+		[	control=this.boardObj.boardCtrl,	col=0,	row=0,	width=3,	height=5 ],
+		[	control=this.messageCtrl,			col=0,	row=5,	width=3,	height=1 ],
+		[	control=this.userListCtrl,			col=3,	row=0,	width=1,	height=1 ],
+		[	control=this.chatLogCtrl,			col=3,	row=1,	width=1,	height=4 ],
+		[	control=this.chatInputCtrl,			col=3,	row=5,	width=1,	height=1 ],
+	]
+
+	|	When the session data changes, update the entire UI
+
+	this.sessionDS.onchange = fn () do
+		this.realize()
+	end
+
+	|	Handle click events on the game board
+
+	this.boardObj.onclick = fn (row, col) do
+		var sessionData:SessionType = this.sessionDS.getValue()
+		if sessionData.status == SessionStatus.Setup do
+			this.setup_onClick(row, col)
+		else do
+			this.playing_onClick(row, col)
+		end
+	end
+
+	|	Debug mode
+
+	if System.username == "george moromisato" do
+		this.debugMode = true
+	end
+end
+
+function GameUIClass.show () do
+	UI.show(this.layoutCtrl)
+	this.realize()
+end
+
+function GameUIClass.startGame () do
+
+	|	Make a list of opponents.
+
+	var opponentList = this.presenceDS.getValue().map(fn(row) -> if row.userID != System.username -> [
+		id=row.username,
+		label=row.name,
+	])
+
+	opponentList = [[ id="{self}",	label="Self" ]] & opponentList
+
+	|	If we have no opponents then we play single-player
+
+	if !opponentList do
+		SessionStartGame(this.sessionDS, static_cast(GridNameType, null), ChessGame.Side.White)
+		this.boardObj.clearSelection()
+		return true
+	end
+
+	var opponentCtrl = UI.create("dropdown")
+	opponentCtrl.content = opponentList
+	opponentCtrl.data = opponentList[0].id
+
+	|	Bring up a dialog box with game settings.
+
+	var formCtrl = UI.create("form")
+	formCtrl.content = [
+		[	id="opponentID",	label="Opponent",	control=opponentCtrl ],
+		[	id="playAs",		label="Play As",	type=ChessGame.Side ],
+	]
+	formCtrl.data = [
+		opponentID=opponentList[0].id,
+		playAs=ChessGame.Side.White
+	]
+
+	var result = UI.dialog(formCtrl, null, [ title="Start Game" ])
+	if !result do
+		return false
+	end
+
+	if result.opponentID == "{self}" do
+		result.opponentID = null
+	end
+
+	|	Start a game.
+
+	SessionStartGame(this.sessionDS, static_cast(GridNameType, GridNameType(result.opponentID)), static_cast(ChessGame.Side, result.playAs))
+	this.boardObj.clearSelection()
+	return true
+end
+
+function GameUIClass.endGame () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	sessionData.guest = static_cast(GridNameType, null)
+	sessionData.ownerSide = ChessGame.Side.White
+	sessionData.status = SessionStatus.Setup
+
+	this.sessionDS.setValue(sessionData)
+	this.boardObj.clearSelection()
+
+end
+
+function GameUIClass.realize () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+
+	this.boardObj.game = sessionData.game
+
+	|	If we're one of the players, then we need to set the side correctly
+	|	so that we're looking at the right side of the board.
+
+	this.boardObj.side = SessionGetViewerSide(sessionData)
+	this.boardObj.draw()
+
+	|	Describe the current state.
+
+	this.realizeMessage(sessionData)
+	this.realizeCommands()
+end
+
+function GameUIClass.realizeCommands () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+
+	if sessionData.status == SessionStatus.Setup do
+		this.setup_realizeCommands()
+	else do
+		this.playing_realizeCommands()
+	end
+end
+
+function GameUIClass.realizeMessage (sessionData:SessionType) do
+	if sessionData.status == SessionStatus.Setup do
+		var text = "#### Setting up game"
+		if this.debugMode do
+			text = text + Char(10) + this.boardObj.game.asFEN()
+		end
+
+		this.messageCtrl.data = text
+
+	else if sessionData.endGame != EndGameStatus.Playing do
+		this.messageCtrl.data = "#### " + String(sessionData.endGameMessage)
+	else do
+		var text = "#### " + String(sessionData.game.turn) + " to move" + Char(10)
+		
+		if sessionData.guest == GridNameType("") do
+			text += String(sessionData.owner) + " vs. " + String(sessionData.owner)
+		else if sessionData.ownerSide == ChessGame.Side.White do
+			text += String(sessionData.owner) + " vs. " + String(sessionData.guest)
+		else do
+			text += String(sessionData.guest) + " vs. " + String(sessionData.owner)
+		end
+
+		this.messageCtrl.data = text
+	end
+end
+

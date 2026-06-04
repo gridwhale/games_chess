@@ -1,0 +1,112 @@
+--------------------------------------------------------------------------------
+|	GAME UI CLASS - SETUP
+--------------------------------------------------------------------------------
+
+function GameUIClass.setup_realizeCommands () do
+	var commands = []
+
+	var sessionData:SessionType = this.sessionDS.getValue()
+	var curSelection = this.boardObj.getSelection()
+	var curSquare = if curSelection -> sessionData.game.getSquareAtXY(curSelection.row, curSelection.col)
+
+	if SessionIsOwner(sessionData) do
+		if curSquare do
+			if curSquare.piece != ChessGame.PieceType.non do
+				commands.append([ label="Remove Piece", command=fn()->this.setup_removePiece(curSelection.row, curSelection.col) ])
+			else do
+				commands.append([ label="Add Piece", command=fn()->this.setup_addPiece(curSelection.row, curSelection.col) ])
+			end
+		end
+		commands.append([ label="Reset Board", command=fn()->this.setup_resetBoard() ])
+		commands.append([ label="Invite", command=fn()->this.showInviteURL() ])
+		commands.append([ label="Start Game", command=fn()->this.startGame() ])
+		if this.debugMode do
+			commands.append([ label="Enter FEN", command=fn()->this.setup_initFromFEN() ])
+		end
+	end
+
+	commands.append([ label="Close", command=fn()->UI.stop() ])
+	UI.setCommands(commands)
+end
+
+function GameUIClass.setup_onClick (row, col) do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	if !SessionIsOwner(sessionData) do
+		return false
+	end
+
+	var square = sessionData.game.getSquareAtXY(row, col)
+	var curSelection = this.boardObj.getSelection()
+	if curSelection do
+		if curSelection.row == row && curSelection.col == col do
+			this.boardObj.clearSelection()
+		else do
+			this.setup_movePiece(curSelection.row, curSelection.col, row, col)
+		end
+	else do
+		this.boardObj.setSelection(row, col)
+	end
+
+	this.realizeCommands()
+end
+
+function GameUIClass.setup_addPiece (row, col) do
+end
+
+function GameUIClass.setup_movePiece (fromRow, fromCol, toRow, toCol) do
+	var sessionData = this.sessionDS.getValue()
+	var square = sessionData.game.getSquareAtXY(fromRow, fromCol)
+	if square.piece == ChessGame.PieceType.non do
+		this.boardObj.setSelection(toRow, toCol)
+		return false
+	end
+
+	sessionData.game.setSquareAtXY(toRow, toCol, square.player, square.piece)
+	sessionData.game.setSquareAtXY(fromRow, fromCol)
+
+	this.sessionDS.setAt("game", sessionData.game)
+	this.boardObj.clearSelection()
+	return true
+end
+
+function GameUIClass.setup_removePiece (row, col) do
+	var sessionData = this.sessionDS.getValue()
+	sessionData.game.setSquareAtXY(row, col)
+
+	this.sessionDS.setAt("game", sessionData.game)
+	this.boardObj.clearSelection()
+end
+
+function GameUIClass.setup_resetBoard () do
+	var sessionData = this.sessionDS.getValue()
+	sessionData.game.reset()
+
+	this.sessionDS.setAt("game", sessionData.game)
+	this.boardObj.clearSelection()
+end
+
+function GameUIClass.setup_initFromFEN () do
+	var formCtrl = UI.create("form")
+	formCtrl.content = [
+		[	id="FEN",	type=String,	label="FEN"	]
+	]
+	var result = UI.dialog(formCtrl, null, [ title="Initialize with FEN" ])
+	if !result do
+		return false
+	end
+
+	var sessionData = this.sessionDS.getValue()
+	sessionData.game.initFromFEN(result.FEN)
+
+	this.sessionDS.setAt("game", sessionData.game)
+	this.boardObj.clearSelection()
+end
+
+function GameUIClass.showInviteURL () do
+	var url = UI.getProgramURL([ 
+		session=System.args.session || System.username.id
+	])
+
+	UI.dialog(url, null, [ title="Invitation URL" ])
+end
+

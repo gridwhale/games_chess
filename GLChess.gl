@@ -1,0 +1,20 @@
+--------------------------------------------------------------------------------
+|	GLChess
+|	Version 2
+|	(c) 2023 GridWhale Corporation. All Rights Reserved.
+--------------------------------------------------------------------------------
+
+|	If we have a session then we're connecting to someone's game. Otherwise, we're
+|	starting our own game.
+
+var sessionID = System.args.session || System.username.id
+
+|	Create the user interface.
+
+var gameUI = GameUIClass(sessionID)
+gameUI.show()
+
+|	Run the event loop.
+
+UI.run()
+return 0

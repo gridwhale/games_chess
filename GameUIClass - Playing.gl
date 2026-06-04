@@ -1,0 +1,202 @@
+--------------------------------------------------------------------------------
+|	GAME UI CLASS - PLAYING
+--------------------------------------------------------------------------------
+
+function GameUIClass.playing_realizeCommands () do
+	var commands = []
+
+	var sessionData:SessionType = this.sessionDS.getValue()
+
+	if SessionIsOurTurn(sessionData) do
+		if sessionData.endGame == EndGameStatus.Playing do
+			commands.append([ label="Offer Draw", command=fn()->this.playing_offerDraw() ])
+			commands.append([ label="Resign", command=fn()->this.playing_resign() ])
+		end
+	else do
+		if sessionData.endGame == EndGameStatus.DrawOffered do
+			commands.append([ label="Accept Draw", command=fn()->this.playing_acceptDraw() ])
+			commands.append([ label="Reject Draw", command=fn()->this.playing_rejectDraw() ])
+		end
+	end
+
+	if SessionIsOwner(sessionData) do
+		commands.append([ label="End Game", command=fn()->this.endGame() ])
+	end
+
+	commands.append([ label="Close", command=fn()->UI.stop() ])
+	UI.setCommands(commands)
+end
+
+function GameUIClass.playing_makeMove (sessionData:SessionType, fromPos, toPos) do
+
+	|	If we're promoting a pawn, ask the user what to promote to
+
+	var pieceSquare = sessionData.game.getSquareAt(fromPos)
+	var toXY = sessionData.game.posToXY(toPos)
+	if pieceSquare.piece == ChessGame.PieceType.pwn
+			&& ((pieceSquare.row == 6 && toXY[0] == 7)
+				|| (pieceSquare.row == 1 && toXY[0] == 0)) do
+
+		|	Ask the user to pick a piece to promote to
+
+		var promotion = this.playing_getPromotion()
+		if !promotion do
+			return false
+		end
+
+		|	Change the move to include the promotion piece
+
+		toPos = toPos + "=" + promotion
+	end
+
+	|	Move
+
+	sessionData.game.move(fromPos, toPos)
+	var result:ChessGame.Status = sessionData.game.getStatus()
+	if result == ChessGame.Status.game do
+		this.sessionDS.setAt("game", sessionData.game)
+		this.boardObj.clearSelection()
+	else do
+		this.playing_gameOver(result)
+	end
+end
+
+function GameUIClass.playing_onClick (row, col) do
+	|	If it's not our turn, then nothing happens.
+
+	var sessionData:SessionType = this.sessionDS.getValue()
+	if SessionData.guest && SessionGetPlayerSide(sessionData) != sessionData.game.turn do
+		return false
+	end
+
+	if sessionData.endGame != EndGameStatus.Playing do
+		return false
+	end
+
+	var square = sessionData.game.getSquareAtXY(row, col)
+	var curSelection = this.boardObj.getSelection()
+	var selSquare = if curSelection -> sessionData.game.getSquareAtXY(curSelection.row, curSelection.col)
+
+	if curSelection && curSelection.row == row && curSelection.col == col do
+		this.boardObj.clearSelection()
+	else if curSelection 
+			&& selSquare.player == sessionData.game.turn 
+			&& square.player != selSquare.player do
+
+		|	Get a list of valid moves for the currently selected
+		|	piece.
+
+		var pos = sessionData.game.XYtoPos(curSelection.row, curSelection.col)
+		var move = sessionData.game.XYtoPos(row, col)
+
+		var validMoves = sessionData.game.getMovesFrom(pos)
+		var isValid = validMoves.find(move)
+		if isValid do
+			this.playing_makeMove(sessionData, pos, move)
+		end
+	else do
+		this.boardObj.setSelection(row, col)
+		if square.player == sessionData.game.turn do
+			var validMoves = sessionData.game.getMovesFromXY(row, col)
+			this.boardObj.setValidMoves(validMoves)
+		end
+	end
+end
+
+function GameUIClass.playing_gameOver (result:ChessGame.Status) do
+	var sessionData:SessionType = this.sessionDS.getValue()
+
+	if result == ChessGame.Status.whiteWins do
+		sessionData.endGame = EndGameStatus.WhiteVictory
+		sessionData.endGameMessage = "Checkmate! " + static_cast(String, String(SessionGetPlayer(sessionData, ChessGame.Side.White))) + " wins"
+	else if result == ChessGame.Status.blackWins do
+		sessionData.endGame = EndGameStatus.BlackVictory
+		sessionData.endGameMessage = "Checkmate! " + static_cast(String, String(SessionGetPlayer(sessionData, ChessGame.Side.Black))) + " wins"
+	else if result == ChessGame.Status.drawStalemate do
+		sessionData.endGame = EndGameStatus.Draw
+		sessionData.endGameMessage = "The game is a draw due to stalemate"
+	else if result == ChessGame.Status.drawDead do
+		sessionData.endGame = EndGameStatus.Draw
+		sessionData.endGameMessage = "The game is a draw due to dead position"
+	else if result == ChessGame.Status.draw3Fold do
+		sessionData.endGame = EndGameStatus.Draw
+		sessionData.endGameMessage = "The game is a draw due to 3-fold repetition"
+	else if result == ChessGame.Status.draw50Moves do
+		sessionData.endGame = EndGameStatus.Draw
+		sessionData.endGameMessage = "The game is a draw due to the 50-move rule"
+	end
+
+	this.sessionDS.set(sessionData)
+	this.boardObj.clearSelection()
+end
+
+function GameUIClass.playing_getPromotion () do
+	var player = this.boardObj.game.turn
+
+	var listCtrl = UI.create("listbox")
+	listCtrl.data = [
+		[	id="Q",	icon=this.boardObj.getPieceImage(player, ChessGame.PieceType.que) ],
+		[	id="R",	icon=this.boardObj.getPieceImage(player, ChessGame.PieceType.rok) ],
+		[	id="B",	icon=this.boardObj.getPieceImage(player, ChessGame.PieceType.bsp) ],
+		[	id="N",	icon=this.boardObj.getPieceImage(player, ChessGame.PieceType.knt) ],
+	]
+	listCtrl.selection = "Q"
+	var result = UI.dialog(listCtrl, null, [ title="Promote To" ])
+	if !result do
+		return false
+	end
+ 	
+	return listCtrl.selection
+end
+
+function GameUIClass.playing_offerDraw () do
+	if !UI.dialog("Are you sure you want to offer a draw?", null, [ title="Offer Draw" ]) do
+		return false
+	end
+
+	var sessionData:SessionType = this.sessionDS.getValue()
+	sessionData.endGame = EndGameStatus.DrawOffered
+	if sessionData.ownerSide == sessionData.game.turn 
+			|| !sessionData.guest do
+		sessionData.endGameMessage = static_cast(String, String(sessionData.owner)) + " offers a draw. Accept?"
+	else do
+		sessionData.endGameMessage = static_cast(String, String(sessionData.guest)) + " offers a draw. Accept?"
+	end
+	this.sessionDS.set(sessionData)
+end
+
+function GameUIClass.playing_acceptDraw () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	sessionData.endGame = EndGameStatus.Draw
+	sessionData.endGameMessage = "The game is a draw"	
+	this.sessionDS.set(sessionData)
+end
+
+function GameUIClass.playing_rejectDraw () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	sessionData.endGame = EndGameStatus.Playing
+	sessionData.endGameMessage = ""	
+	this.sessionDS.set(sessionData)
+end
+
+function GameUIClass.playing_resign () do
+	if !UI.dialog("Are you sure you want to resign?", null, [ title="Resign?" ]) do
+		return false
+	end
+
+	var sessionData:SessionType = this.sessionDS.getValue()
+	if sessionData.ownerSide == sessionData.game.turn 
+			|| !sessionData.guest do
+		sessionData.endGameMessage = static_cast(String, String(sessionData.owner)) + " has resigned"
+	else do
+		sessionData.endGameMessage = static_cast(String, String(sessionData.guest)) + " has resigned"
+	end
+
+	if sessionData.game.turn == ChessGame.Side.White do
+		sessionData.endGame = EndGameStatus.BlackVictory
+	else do
+		sessionData.endGame = EndGameStatus.WhiteVictory
+	end
+
+	this.sessionDS.set(sessionData)
+end

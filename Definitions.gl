@@ -1,0 +1,94 @@
+--------------------------------------------------------------------------------
+|	DEFINITIONS
+--------------------------------------------------------------------------------
+
+using ChessLib
+using Data
+using UI
+using User
+
+--------------------------------------------------------------------------------
+|	SESSION DATA
+--------------------------------------------------------------------------------
+
+enum SessionStatus [Setup, Playing]
+
+enum EndGameStatus [
+	None,									|	Not playing
+	Playing,
+	DrawOffered,							|	Current player offered a draw
+
+	Draw,									|	Game is a draw
+	WhiteVictory,
+	BlackVictory,
+]
+
+schema SessionType [
+	var owner:GridNameType					|	The GridNameType for the user
+											|	who controls this game.
+
+	var guest:GridNameType					|	The guest user who is playing
+											|	against us (if any).
+
+	var status:SessionStatus				|	Are we playing or setting up?
+											|	If we're setting up, the owner
+											|	gets to move pieces however
+											|	they like.
+
+	var endGame:EndGameStatus				|	Is the game over?
+	var endGameMessage:String				|	Message to show on end game
+
+	var ownerSide:ChessGame.Side			|	White or Black.
+
+	var game:ChessGame						|	Current state of the game. 
+											|	When playing, the player whose
+											|	turn it is will modify this. If
+											|	we're in setup, then only the 
+											|	owner can change this.
+]
+
+--------------------------------------------------------------------------------
+|	GAME UI CLASS
+--------------------------------------------------------------------------------
+
+class GameUIClass [
+
+	constructor (sessionID) end
+
+	function show () end
+	function startGame () end
+	function endGame () end
+
+	function playing_realizeCommands () end
+	function playing_onClick (row, col) end
+	function playing_makeMove (sessionData:SessionType, fromPos, toPos) end
+	function playing_getPromotion () end
+	function playing_gameOver (result:ChessGame.Status) end
+	function playing_offerDraw () end
+	function playing_acceptDraw () end
+	function playing_rejectDraw () end
+	function playing_resign () end
+	function setup_onClick (row, col) end
+	function setup_addPiece (row, col) end
+	function setup_initFromFEN () end
+	function setup_movePiece (fromRow, fromCol, toRow, toCol) end
+	function setup_realizeCommands () end
+	function setup_removePiece (row, col) end
+	function setup_resetBoard () end
+	function showInviteURL () end
+	function realize () end
+	function realizeCommands () end
+	function realizeMessage (sessionData:SessionType) end
+
+	var sessionDS
+	var presenceDS
+	
+	var boardObj:BoardClass
+	var messageCtrl
+	var userListCtrl
+	var chatLogCtrl
+	var chatInputCtrl
+	var layoutCtrl
+
+	var debugMode
+]

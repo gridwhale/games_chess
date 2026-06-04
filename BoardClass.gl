@@ -1,0 +1,253 @@
+--------------------------------------------------------------------------------
+|	BOARD CLASS
+--------------------------------------------------------------------------------
+
+class BoardClass [
+
+	constructor (game:ChessGame) end
+
+	function draw () end
+
+	function clearSelection () end
+	function getSelection () -> this.selection
+	function setSelection (row, col) end
+	function setValidMoves (moveList) end
+
+	function clearHighlights () end
+	function drawBackground () end
+	function drawPiece (row, col, player, piece) end
+	function getDrawPos (pos) end
+	function getPiece (x, y) end
+	function getPieceImage (player:ChessGame.Side, piece:ChessGame.PieceType) end
+	function getPieceResource (player, piece) end
+	function hitTest (x, y) end
+	function recalcPieces () end
+	function recalcSize (width, height) end
+
+	var boardCtrl = null					|	The canvas control to show
+	var onclick = null						|	Function to call when clicking
+
+	var game:ChessGame = null
+	var selection = null					|	Square selection: [ row=, col= ]
+	var highlights = null
+
+	var side:ChessGame.Side 				|	Draw as either White or Black
+		= ChessGame.Side.White				|	(Defaults to White).
+
+	var boardSize = 0						|	Width/height of the board in 
+											|	pixels.
+
+	var cellSize = 20						|	Size of each square in pixels
+	var borderSize = 20						|	Border size in pixels
+
+	var COLOR_BOARD_WHITE = "#fbcca0"
+	var COLOR_BOARD_BLACK = "#cc874c"
+	var COLOR_BOARD_EDGE = "#808080"
+	var COLOR_BOARD_SELECTED = "#ccc500"
+	var COLOR_BOARD_MOVE = "#00c5cc"
+
+	var CHESS_PIECES_IMG = "/file/9N6HW4LK"
+	var SRC_PIECE_WIDTH = 300
+	var SRC_PIECE_HEIGHT = 300
+	var SRC_PIECE_X:array[ChessGame.PieceType] = [null, 1500, 1200, 900, 600, 300, 0 ]
+	var SRC_PIECE_Y:array[ChessGame.Side] = [null, 0, 300 ]
+	var PIECE_TO_WHITE_RES = [ "", "whitePawn", "whiteKnight", "whiteBishop", "whiteRook", "whiteQueen", "whiteKing" ]
+	var PIECE_TO_BLACK_RES = [ "", "blackPawn", "blackKnight", "blackBishop", "blackRook", "blackQueen", "blackKing" ]
+	var piecesImg = null
+]
+
+function BoardClass.constructor (game:ChessGame) do
+	this.game = game
+
+	this.boardCtrl = UI.create("canvas")
+	this.boardCtrl.border = "raised"
+
+	this.boardCtrl.onclick = fn (x, y) do
+		var hit = this.hitTest(x, y)
+		if hit && this.onclick do
+			this.onclick(hit.row, hit.col)
+		end
+	end
+
+	this.boardCtrl.onsize = fn (width, height) do
+		this.recalcSize(width, height)
+		this.recalcPieces()
+		this.draw()
+	end
+
+	this.clearHighlights()
+	this.piecesImg = Data.open(this.CHESS_PIECES_IMG).getValue()
+end
+
+function BoardClass.draw () do
+
+	if this.boardSize == 0 do
+		return false
+	end
+
+	this.boardCtrl.clearRect()
+	this.drawBackground()
+
+	for row = 0 to 7 do
+		for col = 0 to 7 do
+			var square = this.game.getSquareAtXY(row, col)
+			if square.piece != ChessGame.PieceType.non do
+				this.drawPiece(row, col, square.player, square.piece)
+			end
+		end
+	end
+end
+
+function BoardClass.clearSelection () do
+	if this.selection do
+		|	Clear all highlights because we also want to clear
+		|	any valid moves.
+		this.clearHighlights()
+		this.selection = null
+		this.draw()
+	end
+end
+
+function BoardClass.setSelection (row, col) do
+	if this.selection do
+		this.highlights[this.selection.row][this.selection.col] = " "
+	end
+
+	this.selection = [ row=row, col=col ]
+	this.highlights[row][col] = "s"
+	this.draw()
+end
+
+function BoardClass.setValidMoves (moveList) do
+
+	|	Clear highlights
+
+	this.clearHighlights()
+	if this.selection do
+		this.highlights[this.selection.row][this.selection.col] = "s"	
+	end
+
+	|	Loop over all valid moves and highlight them
+
+	for move in moveList do
+		var pos = this.game.posToXY(move)
+		this.highlights[pos[0]][pos[1]] = "m"
+	end
+
+	this.draw()
+end
+
+--------------------------------------------------------------------------------
+|	HELPERS
+--------------------------------------------------------------------------------
+
+function BoardClass.clearHighlights () do
+	this.highlights = [
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+      [" ", " ", " ", " ", " ", " ", " ", " "],
+	]
+end
+
+function BoardClass.drawBackground () do
+
+	this.boardCtrl.fillStyle = this.COLOR_BOARD_EDGE
+	this.boardCtrl.fillRect(0, 0, this.boardSize, this.boardSize)
+
+	for row = 0 to 7 do
+		for col = 0 to 7 do
+			if this.highlights[row][col] === "s" do
+				this.boardCtrl.fillStyle = this.COLOR_BOARD_SELECTED
+			else if this.highlights[row][col] === "m" do
+				this.boardCtrl.fillStyle = this.COLOR_BOARD_MOVE
+			else if (row % 2) == (col % 2) do
+				this.boardCtrl.fillStyle = this.COLOR_BOARD_WHITE
+			else do
+				this.boardCtrl.fillStyle = this.COLOR_BOARD_BLACK
+			end
+
+			var xCell = this.getDrawPos(col)
+			var yCell = this.getDrawPos(row)
+			this.boardCtrl.fillRect(xCell, yCell, this.cellSize, this.cellSize)
+		end
+	end
+end
+
+function BoardClass.drawPiece (row, col, player, piece) do
+
+	var xCell = this.getDrawPos(col)
+	var yCell = this.getDrawPos(row)
+
+	var img = this.getPieceResource(player, piece)
+
+	this.boardCtrl.drawImage(img, xCell, yCell)
+end
+
+function BoardClass.getDrawPos (pos) ->
+	if this.side == ChessGame.Side.Black
+		-> this.borderSize + ((7 - pos) * this.cellSize)
+	else
+		-> this.borderSize + (pos * this.cellSize)
+
+function BoardClass.getPiece (x, y) do
+	var img = this.piecesImg.getSlice(x, y, this.SRC_PIECE_WIDTH, this.SRC_PIECE_HEIGHT)
+	return img.getScaled(this.cellSize, this.cellSize)
+end
+
+function BoardClass.getPieceResource (player, piece) ->
+	if player == ChessGame.Side.White
+		-> this.PIECE_TO_WHITE_RES[piece]
+	else
+		-> this.PIECE_TO_BLACK_RES[piece]
+
+function BoardClass.hitTest (x, y) do
+	var row = Integer((y - this.borderSize) / this.cellSize)
+	var col = Integer((x - this.borderSize) / this.cellSize)
+
+	if this.side == ChessGame.Side.Black do
+		row = 7 - row
+		col = 7 - col
+	end
+
+	if row >= 0 && row < 8 && col >= 0 && col < 8 do
+		return [ row=row, col=col ]
+	else do
+		return null
+	end
+end
+
+function BoardClass.getPieceImage (player:ChessGame.Side, piece:ChessGame.PieceType) do
+	this.getPiece(this.SRC_PIECE_X[piece], this.SRC_PIECE_Y[player])
+end
+
+function BoardClass.recalcPieces () do
+	
+	this.boardCtrl.setResource("whitePawn",		this.getPiece(1500, 0))
+	this.boardCtrl.setResource("whiteKnight",	this.getPiece(1200, 0))
+	this.boardCtrl.setResource("whiteBishop",	this.getPiece(900, 0))
+	this.boardCtrl.setResource("whiteRook",		this.getPiece(600, 0))
+	this.boardCtrl.setResource("whiteQueen",	this.getPiece(300, 0))
+	this.boardCtrl.setResource("whiteKing",		this.getPiece(0, 0))
+
+	this.boardCtrl.setResource("blackPawn",		this.getPiece(1500, 300))
+	this.boardCtrl.setResource("blackKnight",	this.getPiece(1200, 300))
+	this.boardCtrl.setResource("blackBishop",	this.getPiece(900, 300))
+	this.boardCtrl.setResource("blackRook",		this.getPiece(600, 300))
+	this.boardCtrl.setResource("blackQueen",	this.getPiece(300, 300))
+	this.boardCtrl.setResource("blackKing",		this.getPiece(0, 300))
+
+end
+
+function BoardClass.recalcSize (width, height) do
+
+	var widthAvail = width - (this.borderSize * 2)
+	var heightAvail = height - (this.borderSize * 2)
+	this.cellSize = max(0, Integer(min(widthAvail / 8, heightAvail / 8)))
+	this.boardSize = (this.cellSize * 8) + (this.borderSize * 2)
+
+end
