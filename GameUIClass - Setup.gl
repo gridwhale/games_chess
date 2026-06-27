@@ -51,6 +51,37 @@ function GameUIClass.setup_onClick (row, col) do
 end
 
 function GameUIClass.setup_addPiece (row, col) do
+
+	var listCtrl = ListboxControlType([
+		data = [
+			[	id="WK",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.kng),	player=ChessGame.Side.White, piece=ChessGame.PieceType.kng ],
+			[	id="WQ",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.que),	player=ChessGame.Side.White, piece=ChessGame.PieceType.que ],
+			[	id="WR",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.rok),	player=ChessGame.Side.White, piece=ChessGame.PieceType.rok ],
+			[	id="WB",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.bsp),	player=ChessGame.Side.White, piece=ChessGame.PieceType.bsp ],
+			[	id="WN",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.knt),	player=ChessGame.Side.White, piece=ChessGame.PieceType.knt ],
+			[	id="WP",	icon=this.boardObj.getPieceImage(ChessGame.Side.White, ChessGame.PieceType.pwn),	player=ChessGame.Side.White, piece=ChessGame.PieceType.pwn ],
+			[	id="BK",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.kng),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.kng ],
+			[	id="BQ",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.que),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.que ],
+			[	id="BR",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.rok),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.rok ],
+			[	id="BB",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.bsp),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.bsp ],
+			[	id="BN",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.knt),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.knt ],
+			[	id="BP",	icon=this.boardObj.getPieceImage(ChessGame.Side.Black, ChessGame.PieceType.pwn),	player=ChessGame.Side.Black, piece=ChessGame.PieceType.pwn ],
+		],
+		selection = "WQ",
+		style = "palette",
+		height = "200px"
+	])
+	var result = UI.dialog(listCtrl, null, [ title="Add Piece" ])
+	if !result do
+		return void
+	end
+ 	
+	var selected = listCtrl.selectionData
+
+	var sessionData = this.sessionDS.getValue()
+	sessionData.game.setSquareAtXY(row, col, selected.player, selected.piece)
+	this.sessionDS.setAt("game", sessionData.game)
+	
 end
 
 function GameUIClass.setup_movePiece (fromRow, fromCol, toRow, toCol) do

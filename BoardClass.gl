@@ -222,7 +222,7 @@ function BoardClass.hitTest (x, y) do
 end
 
 function BoardClass.getPieceImage (player:ChessGame.Side, piece:ChessGame.PieceType) do
-	this.getPiece(this.SRC_PIECE_X[piece], this.SRC_PIECE_Y[player])
+	return this.getPiece(this.SRC_PIECE_X[piece], this.SRC_PIECE_Y[player])
 end
 
 function BoardClass.recalcPieces () do
