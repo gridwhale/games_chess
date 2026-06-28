@@ -23,7 +23,6 @@ function GameUIClass.playing_realizeCommands () do
 		commands.append([ label="End Game", command=fn()->this.endGame() ])
 	end
 
-	commands.append([ label="Close", command=fn()->UI.stop() ])
 	UI.setCommands(commands)
 end
 

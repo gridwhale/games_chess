@@ -25,7 +25,6 @@ function GameUIClass.setup_realizeCommands () do
 		end
 	end
 
-	commands.append([ label="Close", command=fn()->UI.stop() ])
 	UI.setCommands(commands)
 end
 
