@@ -93,6 +93,7 @@ function GameUIClass.playing_onClick (row, col) do
 		var isValid = validMoves.find(move)
 		if isValid do
 			this.playing_makeMove(sessionData, pos, move)
+			this.computer_turn()
 		end
 	else do
 		this.boardObj.setSelection(row, col)
@@ -200,3 +201,32 @@ function GameUIClass.playing_resign () do
 
 	this.sessionDS.set(sessionData)
 end
+
+function GameUIClass.computer_turn () do
+	this.timerID = UI.addTimer(500, fn () do
+		UI.removeTimer(this.timerID)
+		var sessionData:SessionType = this.sessionDS.getValue()
+		this.computer_move(sessionData)
+	end)
+end
+
+function GameUIClass.computer_move (sessionData:SessionType) do
+	var FEN = this.boardObj.game.asFEN()
+	var options = []
+	var eval = Stockfish.move(FEN, options)
+	var move = sessionData.game.StockfishMoveToPos(eval.move)
+
+	var text = this.chatLogCtrl.data
+	text += Char(10) + String(move) + Char(10)
+	this.chatLogCtrl.data = text
+
+	sessionData.game.move(move.from, move.to)
+	var result:ChessGame.Status = sessionData.game.getStatus()
+	if result == ChessGame.Status.game do
+		this.sessionDS.setAt("game", sessionData.game)
+	else do
+		this.playing_gameOver(result)
+	end
+	
+end
+

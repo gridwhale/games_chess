@@ -32,8 +32,10 @@ function GameUIClass.constructor (sessionID) do
 	this.userListCtrl.border = [ top="raised", left="boxed", right="raised", bottom="raised" ]
 	this.userListCtrl.data = this.presenceDS
 
-	this.chatLogCtrl = UI.create("text")
-	this.chatLogCtrl.border = [ top="boxed", left="boxed", right="raised", bottom="raised" ]
+	this.chatLogCtrl = TextControlType([
+		border = [ top="boxed", left="boxed", right="raised", bottom="raised" ],
+		format = "markdown"
+	])
 
 	this.chatInputCtrl = UI.create("edit")
 	this.chatInputCtrl.border = [ top="boxed", left="boxed", right="raised", bottom="raised" ]
@@ -87,15 +89,17 @@ function GameUIClass.startGame () do
 		label=row.name,
 	])
 
-	opponentList = [[ id="{self}",	label="Self" ]] & opponentList
+	opponentList = opponentList & [[ id="{stockfish}",	label="Stockfish" ], [ id="{self}",	label="Self" ]]
 
 	|	If we have no opponents then we play single-player
 
+/*
 	if !opponentList do
 		SessionStartGame(this.sessionDS, static_cast(GridNameType, null), ChessGame.Side.White)
 		this.boardObj.clearSelection()
 		return true
 	end
+*/
 
 	var opponentCtrl = UI.create("dropdown")
 	opponentCtrl.content = opponentList
@@ -119,12 +123,15 @@ function GameUIClass.startGame () do
 	end
 
 	if result.opponentID == "{self}" do
-		result.opponentID = null
+		SessionStartGame(this.sessionDS, GridNameType(null), result.playAs)
+	else if result.opponentID == "{stockfish}" do
+		SessionStartComputerGame(this.sessionDS, result.playAs)
+	else do
+		SessionStartGame(this.sessionDS, GridNameType(result.opponentID), result.playAs)
 	end
 
 	|	Start a game.
 
-	SessionStartGame(this.sessionDS, static_cast(GridNameType, GridNameType(result.opponentID)), static_cast(ChessGame.Side, result.playAs))
 	this.boardObj.clearSelection()
 	return true
 end
@@ -180,15 +187,18 @@ function GameUIClass.realizeMessage (sessionData:SessionType) do
 		this.messageCtrl.data = "#### " + String(sessionData.endGameMessage)
 	else do
 		var text = "#### " + String(sessionData.game.turn) + " to move" + Char(10)
-		
-		if sessionData.guest == GridNameType("") do
-			text += String(sessionData.owner) + " vs. " + String(sessionData.owner)
-		else if sessionData.ownerSide == ChessGame.Side.White do
-			text += String(sessionData.owner) + " vs. " + String(sessionData.guest)
-		else do
-			text += String(sessionData.guest) + " vs. " + String(sessionData.owner)
-		end
 
+		var playerName = String(sessionData.owner)
+		var opponentName = if sessionData.computer == ComputerType.stockfish -> "Stockfish"
+			else if sessionData.guest == GridNameType("") -> playerName
+			else -> String(sessionData.guest)
+
+		if sessionData.ownerSide == ChessGame.Side.White do
+			text += playerName + " vs. " + opponentName
+		else do
+			text += opponentName + " vs. " + playerName
+		end
+		
 		this.messageCtrl.data = text
 	end
 end

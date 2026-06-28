@@ -7,6 +7,8 @@ using Data
 using UI
 using User
 
+using Stockfish
+
 --------------------------------------------------------------------------------
 |	SESSION DATA
 --------------------------------------------------------------------------------
@@ -23,12 +25,19 @@ enum EndGameStatus [
 	BlackVictory,
 ]
 
+enum ComputerType [
+	none as "None"
+	stockfish as "Stockfish",
+]
+
 schema SessionType [
 	var owner:GridNameType					|	The GridNameType for the user
 											|	who controls this game.
 
 	var guest:GridNameType					|	The guest user who is playing
 											|	against us (if any).
+
+	var computer:ComputerType				|	Playing against the computer
 
 	var status:SessionStatus				|	Are we playing or setting up?
 											|	If we're setting up, the owner
@@ -68,6 +77,8 @@ class GameUIClass [
 	function playing_acceptDraw () end
 	function playing_rejectDraw () end
 	function playing_resign () end
+	function computer_turn () end
+	function computer_move (sessionData:SessionType) end
 	function setup_onClick (row, col) end
 	function setup_addPiece (row, col) end
 	function setup_initFromFEN () end
@@ -90,5 +101,6 @@ class GameUIClass [
 	var chatInputCtrl
 	var layoutCtrl
 
+	var timerID
 	var debugMode
 ]

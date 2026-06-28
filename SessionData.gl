@@ -6,6 +6,7 @@ function SessionInit (sessionDS) do
 	sessionDS.setValue(SessionType([
 		owner=System.username,
 		guest=null,
+		computer=ComputerType.none,
 		status=SessionStatus.Setup,
 		endGame=EndGameStatus.None
 		endGameMessage=""
@@ -26,13 +27,26 @@ function SessionStartGame (sessionDS, opponent:GridNameType, ownerSide:ChessGame
 	sessionDS.setValue(sessionData)
 end
 
+function SessionStartComputerGame (sessionDS, ownerSide:ChessGame.Side) do
+	var sessionData:SessionType = sessionDS.getValue()
+	sessionData.game.reset()
+	sessionData.guest = null
+	sessionData.computer = ComputerType.stockfish
+	sessionData.ownerSide = ownerSide
+	sessionData.status = SessionStatus.Playing
+	sessionData.endGame = EndGameStatus.Playing
+	sessionData.endGameMessage = ""
+
+	sessionDS.setValue(sessionData)
+end
+
 function SessionIsOurTurn (sessionData:SessionType) do
 	if sessionData.status != SessionStatus.Playing
 			|| sessionData.endGame != EndGameStatus.Playing do
 		return false
 	end
 
-	if !sessionData.guest do
+	if !sessionData.guest && !sessionData.computer do
 		return true
 	end
 
@@ -44,7 +58,9 @@ function SessionIsOwner (sessionData:SessionType) do
 end
 
 function SessionGetPlayer (sessionData:SessionType, side:ChessGame.Side) do
-	if !sessionData.guest do
+	if sessionData.computer do
+		return if sessionData.ownerSide == side -> sessionData.owner else -> "computer"
+	else if !sessionData.guest do
 		return sessionData.owner
 	else if sessionData.ownerSide == side do
 		return sessionData.owner
