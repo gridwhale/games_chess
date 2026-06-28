@@ -217,7 +217,7 @@ function GameUIClass.computer_move (sessionData:SessionType) do
 	var move = sessionData.game.StockfishMoveToPos(eval.move)
 
 	var text = this.chatLogCtrl.data
-	text += Char(10) + String(move) + Char(10)
+	text += Char(10) + String(eval.move) + Char(10)
 	this.chatLogCtrl.data = text
 
 	sessionData.game.move(move.from, move.to)
