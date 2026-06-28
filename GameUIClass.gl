@@ -132,6 +132,9 @@ function GameUIClass.startGame () do
 		SessionStartGame(this.sessionDS, GridNameType(null), result.playAs)
 	else if isa(result.opponentID, Struct)  do
 		SessionStartComputerGame(this.sessionDS, result.playAs, result.opponentID)
+		if result.playAs == ChessGame.Side.Black do
+			this.computer_turn()
+		end
 	else do
 		SessionStartGame(this.sessionDS, GridNameType(result.opponentID), result.playAs)
 	end
