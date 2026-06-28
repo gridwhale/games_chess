@@ -207,6 +207,11 @@ function GameUIClass.playing_resign () do
 end
 
 function GameUIClass.computer_turn () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	if sessionData.endGame != EndGameStatus.Playing do
+		return void
+	end
+
 	this.timerID = UI.addTimer(500, fn () do
 		UI.removeTimer(this.timerID)
 		var sessionData:SessionType = this.sessionDS.getValue()

@@ -90,7 +90,7 @@ function GameUIClass.startGame () do
 	])
 
 	opponentList = opponentList & [
-		[ id="{stockfish-0}",	label="Stockfish 600",	data=[ skillLevel=0, timeMS=100 ] ],
+		[ id="{stockfish-0}",	label="Stockfish 600",	data=[ skillLevel=0, timeMS=50 ] ],
 		[ id="{stockfish-1}",	label="Stockfish 900",	data=[ skillLevel=1, timeMS=150 ] ],
 		[ id="{stockfish-2}",	label="Stockfish 1000",	data=[ skillLevel=2, timeMS=150 ] ],
 		[ id="{stockfish-3}",	label="Stockfish 1200",	data=[ skillLevel=3, timeMS=150 ] ],
