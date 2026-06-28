@@ -151,11 +151,16 @@ function GameUIClass.playing_getPromotion () do
 end
 
 function GameUIClass.playing_offerDraw () do
+	var sessionData:SessionType = this.sessionDS.getValue()
+	if sessionData.computer do
+		UI.dialog("Stockfish does not accept a draw.")
+		return false
+	end
+
 	if !UI.dialog("Are you sure you want to offer a draw?", null, [ title="Offer Draw" ]) do
 		return false
 	end
 
-	var sessionData:SessionType = this.sessionDS.getValue()
 	sessionData.endGame = EndGameStatus.DrawOffered
 	if sessionData.ownerSide == sessionData.game.turn 
 			|| !sessionData.guest do
