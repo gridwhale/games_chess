@@ -90,17 +90,17 @@ function GameUIClass.startGame () do
 	])
 
 	opponentList = opponentList & [
-		[ id="{stockfish-0}",	label="Stockfish 600",	data=[ elo=600, timeMS=150 ] ],
-		[ id="{stockfish-1}",	label="Stockfish 800",	data=[ elo=800, timeMS=200 ] ],
-		[ id="{stockfish-2}",	label="Stockfish 1000",	data=[ elo=1000, timeMS=250 ] ],
-		[ id="{stockfish-3}",	label="Stockfish 1200",	data=[ elo=1200, timeMS=350 ] ],
+		[ id="{stockfish-0}",	label="Stockfish 600",	data=[ skillLevel=0, timeMS=100 ] ],
+		[ id="{stockfish-1}",	label="Stockfish 900",	data=[ skillLevel=1, timeMS=150 ] ],
+		[ id="{stockfish-2}",	label="Stockfish 1000",	data=[ skillLevel=2, timeMS=150 ] ],
+		[ id="{stockfish-3}",	label="Stockfish 1200",	data=[ skillLevel=3, timeMS=150 ] ],
 		[ id="{stockfish-4}",	label="Stockfish 1400",	data=[ elo=1400, timeMS=250 ] ],
-		[ id="{stockfish-5}",	label="Stockfish 1600",	data=[ elo=1600, timeMS=350 ] ],
-		[ id="{stockfish-6}",	label="Stockfish 1800",	data=[ elo=1800, timeMS=500 ] ],
-		[ id="{stockfish-7}",	label="Stockfish 2000",	data=[ elo=2000, timeMS=750 ] ],
+		[ id="{stockfish-5}",	label="Stockfish 1600",	data=[ elo=1600, timeMS=250 ] ],
+		[ id="{stockfish-6}",	label="Stockfish 1800",	data=[ elo=1800, timeMS=350 ] ],
+		[ id="{stockfish-7}",	label="Stockfish 2000",	data=[ elo=2000, timeMS=500 ] ],
 		[ id="{stockfish-8}",	label="Stockfish 2400",	data=[ elo=2400, timeMS=1000 ] ],
 		[ id="{stockfish-9}",	label="Stockfish 2800",	data=[ elo=2800, timeMS=2000 ] ],
-		[ id="{stockfish-10}",	label="Stockfish Max",	data=[ depth=16, timeMS=5000 ] ],
+		[ id="{stockfish-10}",	label="Stockfish Max",	data=[ depth=16 ] ],
 
 		[ id="{self}",	label="Self" ]
 	]
