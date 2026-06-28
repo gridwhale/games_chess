@@ -7,6 +7,7 @@ function SessionInit (sessionDS) do
 		owner=System.username,
 		guest=null,
 		computer=ComputerType.none,
+		computerOptions=[],
 		status=SessionStatus.Setup,
 		endGame=EndGameStatus.None
 		endGameMessage=""
@@ -27,11 +28,12 @@ function SessionStartGame (sessionDS, opponent:GridNameType, ownerSide:ChessGame
 	sessionDS.setValue(sessionData)
 end
 
-function SessionStartComputerGame (sessionDS, ownerSide:ChessGame.Side) do
+function SessionStartComputerGame (sessionDS, ownerSide:ChessGame.Side, options) do
 	var sessionData:SessionType = sessionDS.getValue()
 	sessionData.game.reset()
 	sessionData.guest = null
 	sessionData.computer = ComputerType.stockfish
+	sessionData.computerOptions = options
 	sessionData.ownerSide = ownerSide
 	sessionData.status = SessionStatus.Playing
 	sessionData.endGame = EndGameStatus.Playing

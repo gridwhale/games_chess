@@ -38,6 +38,7 @@ schema SessionType [
 											|	against us (if any).
 
 	var computer:ComputerType				|	Playing against the computer
+	var computerOptions						|	Stockfish options
 
 	var status:SessionStatus				|	Are we playing or setting up?
 											|	If we're setting up, the owner

@@ -216,8 +216,7 @@ end
 
 function GameUIClass.computer_move (sessionData:SessionType) do
 	var FEN = this.boardObj.game.asFEN()
-	var options = []
-	var eval = Stockfish.move(FEN, options)
+	var eval = Stockfish.move(FEN, sessionData.computerOptions)
 	var move = sessionData.game.StockfishMoveToPos(eval.move)
 
 	var text = this.chatLogCtrl.data
