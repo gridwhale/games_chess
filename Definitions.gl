@@ -92,6 +92,8 @@ class GameUIClass [
 	function realizeCommands () end
 	function realizeMessage (sessionData:SessionType) end
 
+	function debugOut (text) end
+
 	var sessionDS
 	var presenceDS
 	

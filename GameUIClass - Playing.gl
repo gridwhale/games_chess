@@ -208,7 +208,7 @@ end
 
 function GameUIClass.computer_turn () do
 	var sessionData:SessionType = this.sessionDS.getValue()
-	if sessionData.endGame != EndGameStatus.Playing do
+	if sessionData.computer == ComputerType.none || sessionData.endGame != EndGameStatus.Playing do
 		return void
 	end
 
@@ -224,9 +224,8 @@ function GameUIClass.computer_move (sessionData:SessionType) do
 	var eval = Stockfish.move(FEN, sessionData.computerOptions)
 	var move = sessionData.game.StockfishMoveToPos(eval.move)
 
-	var text = this.chatLogCtrl.data
-	text += Char(10) + String(eval.move) + Char(10)
-	this.chatLogCtrl.data = text
+	this.debugOut(eval.mode)
+	this.debugOut(this.boardObj.game.asFEN())
 
 	sessionData.game.move(move.from, move.to)
 	var result:ChessGame.Status = sessionData.game.getStatus()

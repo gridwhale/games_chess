@@ -117,10 +117,12 @@ function GameUIClass.startGame () do
 	formCtrl.content = [
 		[	id="opponentID",	label="Opponent",	control=opponentCtrl ],
 		[	id="playAs",		label="Play As",	type=ChessGame.Side ],
+		[	id="resetBoard",	label="Reset Board",	type=Bool		],
 	]
 	formCtrl.data = [
-		opponentID=opponentList[0].id,
-		playAs=ChessGame.Side.White
+		opponentID = opponentList[0].id,
+		playAs = ChessGame.Side.White,
+		resetBoard = true
 	]
 
 	var result = UI.dialog(formCtrl, null, [ title="Start Game" ])
@@ -129,14 +131,14 @@ function GameUIClass.startGame () do
 	end
 
 	if result.opponentID == "{self}" do
-		SessionStartGame(this.sessionDS, GridNameType(null), result.playAs)
+		SessionStartGame(this.sessionDS, GridNameType(null), result.playAs, result.resetBoard)
 	else if isa(result.opponentID, Struct)  do
-		SessionStartComputerGame(this.sessionDS, result.playAs, result.opponentID)
+		SessionStartComputerGame(this.sessionDS, result.playAs, result.opponentID, result.resetBoard)
 		if result.playAs == ChessGame.Side.Black do
 			this.computer_turn()
 		end
 	else do
-		SessionStartGame(this.sessionDS, GridNameType(result.opponentID), result.playAs)
+		SessionStartGame(this.sessionDS, GridNameType(result.opponentID), result.playAs, result.resetBoard)
 	end
 
 	|	Start a game.
@@ -212,3 +214,8 @@ function GameUIClass.realizeMessage (sessionData:SessionType) do
 	end
 end
 
+function GameUIClass.debugOut (text) do
+	var logData = this.chatLogCtrl.data
+	logData += String(text) + Char(10)
+	this.chatLogCtrl.data = logData
+end

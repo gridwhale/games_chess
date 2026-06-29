@@ -16,10 +16,13 @@ function SessionInit (sessionDS) do
 	]))
 end
 
-function SessionStartGame (sessionDS, opponent:GridNameType, ownerSide:ChessGame.Side) do
+function SessionStartGame (sessionDS, opponent:GridNameType, ownerSide:ChessGame.Side, resetBoard:Bool) do
 	var sessionData:SessionType = sessionDS.getValue()
-	sessionData.game.reset()
+	if resetBoard do
+		sessionData.game.reset()
+	end
 	sessionData.guest = opponent
+	sessionData.computer = ComputerType.none
 	sessionData.ownerSide = ownerSide
 	sessionData.status = SessionStatus.Playing
 	sessionData.endGame = EndGameStatus.Playing
@@ -28,9 +31,11 @@ function SessionStartGame (sessionDS, opponent:GridNameType, ownerSide:ChessGame
 	sessionDS.setValue(sessionData)
 end
 
-function SessionStartComputerGame (sessionDS, ownerSide:ChessGame.Side, options) do
+function SessionStartComputerGame (sessionDS, ownerSide:ChessGame.Side, options, resetBoard:Bool) do
 	var sessionData:SessionType = sessionDS.getValue()
-	sessionData.game.reset()
+	if resetBoard do
+		sessionData.game.reset()
+	end
 	sessionData.guest = null
 	sessionData.computer = ComputerType.stockfish
 	sessionData.computerOptions = options
